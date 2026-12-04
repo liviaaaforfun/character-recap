@@ -98,7 +98,26 @@ function drawTitleText(str,x,y,size,maxW,base,align='center'){
 }
 function fadeLine(x,y,w,c){let g=ctx.createLinearGradient(x,y,x+w,y);g.addColorStop(0,rgba(c,0));g.addColorStop(.24,rgba(c,.8));g.addColorStop(.76,rgba(c,.8));g.addColorStop(1,rgba(c,0));ctx.fillStyle=g;ctx.fillRect(x,y,w,1.6)}
 function star(x,y,r,c){let g=titleFill(c,x-r,y-r,2*r,2*r,materialParams().shine,20);ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x,y-r);ctx.quadraticCurveTo(x+r*.14,y-r*.14,x+r*.75,y);ctx.quadraticCurveTo(x+r*.14,y+r*.14,x,y+r);ctx.quadraticCurveTo(x-r*.14,y+r*.14,x-r*.75,y);ctx.quadraticCurveTo(x-r*.14,y-r*.14,x,y-r);ctx.closePath();ctx.fill()}
-function drawBeam(xTop,yTop,xBottom,yBottom,topWidth,bottomWidth,c,a){ctx.save();ctx.globalCompositeOperation='screen';ctx.filter=`blur(${bottomWidth*.08}px)`;let g=ctx.createLinearGradient(xTop,yTop,xBottom,yBottom);g.addColorStop(0,rgba(mix(c,'#ffffff',.35),a*.95));g.addColorStop(.25,rgba(c,a*.7));g.addColorStop(.7,rgba(c,a*.18));g.addColorStop(1,rgba(c,0));ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(xTop-topWidth/2,yTop);ctx.lineTo(xTop+topWidth/2,yTop);ctx.lineTo(xBottom+bottomWidth/2,yBottom);ctx.lineTo(xBottom-bottomWidth/2,yBottom);ctx.closePath();ctx.fill();ctx.restore()}
+// v1.2: WebKit (every iOS browser, desktop Safari) ignores ctx.filter, so the spotlight beams and halo came out hard-edged
+// on phones. Where the filter really works it is used exactly as before; elsewhere the light is painted at quarter
+// resolution, blurred in software (3-pass box ≈ Gaussian, premultiplied) and drawn back with the same 'screen' blend.
+const CANVAS_FILTER_OK=(()=>{try{if(/[?&]softblur\b/.test(location.search))return false;const c=document.createElement('canvas');c.width=c.height=12;const o=c.getContext('2d');if(!('filter' in o))return false;o.filter='blur(2px)';if(o.filter!=='blur(2px)')return false;o.fillStyle='#fff';o.fillRect(6,6,1,1);return o.getImageData(2,6,1,1).data[3]>0;}catch(e){return false}})();
+const SOFT_CACHE=new Map();
+function boxBlurRGBA(d,w,h,r){if(r<1)return;const n=w*h,t=new Float32Array(n*4),a=new Float32Array(n*4);for(let i=0;i<n;i++){const al=d[i*4+3]/255;a[i*4]=d[i*4]*al;a[i*4+1]=d[i*4+1]*al;a[i*4+2]=d[i*4+2]*al;a[i*4+3]=d[i*4+3];}
+ const pass=(src,dst,len,count,stride,step)=>{const inv=1/(2*r+1);for(let l=0;l<count;l++){const base=l*stride;for(let ch=0;ch<4;ch++){let sum=0;for(let k=-r;k<=r;k++){const j=Math.min(len-1,Math.max(0,k));sum+=src[(base+j*step)*4+ch];}for(let i=0;i<len;i++){dst[(base+i*step)*4+ch]=sum*inv;const add=Math.min(len-1,i+r+1),rem=Math.max(0,i-r);sum+=src[(base+add*step)*4+ch]-src[(base+rem*step)*4+ch];}}}};
+ for(let it=0;it<3;it++){pass(a,t,w,h,w,1);pass(t,a,h,w,1,w);}
+ for(let i=0;i<n;i++){const al=a[i*4+3];d[i*4+3]=al;if(al>0){const k=255/al;d[i*4]=Math.min(255,a[i*4]*k);d[i*4+1]=Math.min(255,a[i*4+1]*k);d[i*4+2]=Math.min(255,a[i*4+2]*k);}else d[i*4]=d[i*4+1]=d[i*4+2]=0;}}
+function softScreen(key,sigma,b,paint){ctx.save();ctx.globalCompositeOperation='screen';
+ if(CANVAS_FILTER_OK){ctx.filter=`blur(${sigma}px)`;paint(ctx);ctx.restore();return;}
+ let im=SOFT_CACHE.get(key);if(!im){const k=.25,w=Math.ceil((b.x1-b.x0)*k),h=Math.ceil((b.y1-b.y0)*k),c=newSurface(w,h),o=c.getContext('2d');o.scale(k,k);o.translate(-b.x0,-b.y0);paint(o);
+  const id=o.getImageData(0,0,w,h),sq=sigma*k;boxBlurRGBA(id.data,w,h,Math.max(1,Math.round(Math.sqrt(sq*sq+.25)-.5)));o.putImageData(id,0,0);im={c,w:w/k,h:h/k};if(SOFT_CACHE.size>24)SOFT_CACHE.clear();SOFT_CACHE.set(key,im);}
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(im.c,b.x0,b.y0,im.w,im.h);ctx.restore();}
+function drawBeam(xTop,yTop,xBottom,yBottom,topWidth,bottomWidth,c,a){const sigma=bottomWidth*.08,m=sigma*3;
+ softScreen('beam|'+[xTop,yTop,xBottom,yBottom,topWidth,bottomWidth,c,a.toFixed(4)].join(','),sigma,{x0:Math.min(xTop-topWidth/2,xBottom-bottomWidth/2)-m,x1:Math.max(xTop+topWidth/2,xBottom+bottomWidth/2)+m,y0:yTop-m,y1:yBottom+m},o=>{
+ let g=o.createLinearGradient(xTop,yTop,xBottom,yBottom);g.addColorStop(0,rgba(mix(c,'#ffffff',.35),a*.95));g.addColorStop(.25,rgba(c,a*.7));g.addColorStop(.7,rgba(c,a*.18));g.addColorStop(1,rgba(c,0));o.fillStyle=g;o.beginPath();o.moveTo(xTop-topWidth/2,yTop);o.lineTo(xTop+topWidth/2,yTop);o.lineTo(xBottom+bottomWidth/2,yBottom);o.lineTo(xBottom-bottomWidth/2,yBottom);o.closePath();o.fill();});}
+function drawHalo(base,light){softScreen('halo|'+base+','+light.toFixed(4),70,{x0:-250,x1:670,y0:-280,y1:640},o=>{
+ let halo=o.createRadialGradient(150,26,0,150,35,310); halo.addColorStop(0,rgba(mix(base,'#fffbe8',.72),.5*light+.08)); halo.addColorStop(.42,rgba(base,.11*light)); halo.addColorStop(1,rgba(base,0));
+ o.fillStyle=halo; o.fillRect(-40,-70,500,500);});}
 function drawPlaque(x,y,w,h,base){
   const matte=materialParams().matte/100;
   const g=ctx.createLinearGradient(x,y,x+w,y+h); for(const [p,c] of metalStops(base,materialParams().shine/100,matte)) g.addColorStop(p,c);
@@ -199,9 +218,7 @@ function drawAwards(){
   {
     drawBeam(138,-20,250,585,52,295,base,.34*light+.06);
     drawBeam(920,-16,810,560,44,235,base,.18*light+.03);
-    ctx.save(); ctx.globalCompositeOperation='screen'; ctx.filter='blur(70px)';
-    let halo=ctx.createRadialGradient(150,26,0,150,35,310); halo.addColorStop(0,rgba(mix(base,'#fffbe8',.72),.5*light+.08)); halo.addColorStop(.42,rgba(base,.11*light)); halo.addColorStop(1,rgba(base,0));
-    ctx.fillStyle=halo; ctx.fillRect(-40,-70,500,500); ctx.restore();
+    drawHalo(base,light);
 
   }
   ctx.save();if(tall())ctx.translate(0,90);
