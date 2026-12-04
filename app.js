@@ -1,5 +1,5 @@
 const DEMO=[]; // V0.47: public site starts blank; demo images removed
-const $=id=>document.getElementById(id), cv=$('art');let ctx=cv.getContext('2d');const previewCtx=ctx;let renderPass=null;const PLATFORM_DEFAULT='卿卿我我';let platform=PLATFORM_DEFAULT,editCues=true,platformBox=null;const YEAR=2026, cats=['年度第一名','最喜歡的設定','車速最狠','療癒力 Max','果醬燒最多','自訂年度獎項'], qs=['今年和他最開心的事','印象最深刻的劇情／一句話','今年最心動的瞬間','今年最想珍藏的回憶','想對他說的一句話','明年想和他一起完成的事'];
+const $=id=>document.getElementById(id), cv=$('art');let ctx=cv.getContext('2d');const previewCtx=ctx;let renderPass=null;const PLATFORM_DEFAULT='卿卿我我';let platform=PLATFORM_DEFAULT,editCues=true,platformBox=null;const YEAR=2026, cats=['年度第一名','最喜歡的設定','車速最狠','療癒力 Max','錢包大失血','自訂年度獎項'], qs=['今年和他最開心的事','印象最深刻的劇情／一句話','今年最心動的瞬間','今年最想珍藏的回憶','想對他說的一句話','明年想和他一起完成的事'];
 const palettes={awards:[["午夜香檳", "#20232e", "#c7ad88", "#c7ad88", "#c7ad88", "#343945", "#363943"], ["勃根地玫瑰金", "#4c2535", "#c99aa2", "#c99aa2", "#c99aa2", "#613647", "#5e3b49"], ["墨綠古金", "#223c34", "#b8aa77", "#b8aa77", "#b8aa77", "#344e43", "#385048"], ["霧紫銀金", "#454253", "#c2bbd1", "#c2bbd1", "#c2bbd1", "#565367", "#585564"], ["深海藍銀", "#1f3650", "#93b3c9", "#93b3c9", "#93b3c9", "#294963", "#354a62"], ["焦糖琥珀", "#4b3428", "#c89b6d", "#c89b6d", "#c89b6d", "#61483a", "#5d483e"], ["鉑金灰", "#606671", "#b4b7bf", "#b4b7bf", "#b4b7bf", "#737985", "#70757f"], ["黑曜玫瑰", "#242327", "#c5939e", "#c5939e", "#c5939e", "#393037", "#3a393d"]],album:[["霧藍日記", "#b0bcc0", "#f9f8f5", "#2f3c43", "#dadfdd", "#8b99a0", "#f3f3f0"], ["鼠尾草綠", "#afb6a9", "#f6f6f1", "#384339", "#d8dbd0", "#869084", "#f1f1e9"], ["莓果牛奶", "#c7aeb8", "#fdf7f8", "#593d4c", "#e1d5db", "#aa8f9b", "#f5ebef"], ["薰衣草", "#b6b0c3", "#fbf9fd", "#49405a", "#dcd7e4", "#928aa3", "#f1eef5"], ["檸檬奶油", "#dcd1ae", "#f4f1e8", "#635a3a", "#ede7ce", "#beb590", "#f8f4e4"], ["復古磚紅", "#a5867e", "#ece5e2", "#402e2a", "#d8c4bd", "#8a6c66", "#f4e9e3"], ["灰階手帳", "#aaacae", "#f5f5f5", "#36383c", "#dadbdc", "#83868a", "#ededee"], ["海鹽薄荷", "#b4c8c4", "#e7efec", "#3e5551", "#d4e0dc", "#8ba7a1", "#edf4f1"]]};let awardIndex=2, theme='awards', colors=palettes.awards[2].slice(1), slots=[], author='',answer='',question=qs[0],custom='',active=0;const themeColors={awards:colors.slice(),album:palettes.album[0].slice(1)};let albumIndex=0;
 
 const imageCache=new Map();function getImg(src){if(!src)return null;if(!imageCache.has(src)){let im=new Image;im.onload=draw;im.src=src;imageCache.set(src,im)}let im=imageCache.get(src);return im.complete&&im.naturalWidth?im:null}function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}function line(x,y,w,c){rect(x,y,w,1.5,c)}function text(s,x,y,size,c,align='left',serif=false,max=1000){ctx.fillStyle=c;ctx.font=`${size}px ${serif?'"Noto Serif TC", "Songti TC", serif':'"PingFang TC", "Microsoft JhengHei", sans-serif'}`;ctx.textAlign=align;ctx.textBaseline='alphabetic';ctx.fillText(s,x,y,max)}function wrap(s,x,y,w,size,c,maxLines=4){ctx.font=`${size}px sans-serif`;let lines=[],l='';for(let ch of s){if(ch==='\n'||ctx.measureText(l+ch).width>w){lines.push(l);l=ch==='\n'?'':ch}else l+=ch}if(l)lines.push(l);lines.slice(0,maxLines).forEach((v,i)=>text(v+(i===maxLines-1&&lines.length>maxLines?'…':''),x,y+i*(size+10),size,c,'left',false,w))}function contrast(hex){let a=hex.slice(1).match(/../g).map(x=>parseInt(x,16));return .299*a[0]+.587*a[1]+.114*a[2]>150?'#292b31':'#faf7f0'}function cover(im,x,y,w,h,s){let z=Math.max(w/im.width,h/im.height)*s.zoom, iw=im.width*z,ih=im.height*z;ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.drawImage(im,x+(w-iw)*(s.px+1)/2,y+(h-ih)*(s.py+1)/2,iw,ih);ctx.restore()}
@@ -209,12 +209,119 @@ function drawAlbumHeading(T){const [bg,frame,fg,tag]=colors;const y=T?154:57;rec
 function drawAlbumCard(r,s,i,cat){const [bg,frame,fg,tag,mask,paper]=colors;const {x,y,w,h,ix,iy,iw,ih}=r,im=getImg(s.src),masked=layerMasked();albumAsset('texture',x,y,w,h+49,frame,14);if(masked)albumBack(x+ix,y+iy,iw,ih,i);else if(im)cover(im,x+ix,y+iy,iw,ih,s);else{albumAsset('texture',x+ix,y+iy,iw,ih,mask);awardText('♡',x+w/2,y+h/2-12,40,contrast(mask),w-20,'center');awardText(s.name?'尚未上傳圖片':'留給未來的心動',x+w/2,y+h/2+29,21,contrast(mask),w-25,'center');}if(!masked&&s.name)awardText(s.name,x+w/2,y+h+24,22,fg,w-38,'center',400);const tw=w-24,ty=y+h+35;albumAsset('tape',x+12,ty,tw,51,tag,8);awardText(cat,x+w/2,ty+33,24,fg,tw-40,'center',700);}
 function drawAlbumQuestion(y,h){const [bg,frame,fg,tag,mask,paper]=colors;albumAsset('noteRich',48,y,984,h,paper,22);ctx.save();ctx.translate(67,y+31);ctx.rotate(-.10);albumAsset('noteTape',-57,-21,112,59,mix(bg,fg,.22),9);ctx.restore();awardText(question,140,y+63,29,fg,680,'left',700);line(140,y+78,375,rgba(fg,.65));ctx.save();ctx.globalAlpha=.47;albumAsset('stamp',737,y+17,192,96);ctx.restore();const ans=layerMasked()?'最後的幸福回憶 · 尚未揭曉':answer;const answerFont=layerMasked()?AWARD_ANSWER:ALBUM_HAND;let size=32,lines=[];function measure(){ctx.font=`400 ${size}px ${answerFont}`;let out=[],l='';for(const ch of ans){if(ch==='\n'||(l&&ctx.measureText(l+ch).width>720)){out.push(l);l=ch==='\n'?'':ch;}else l+=ch;}if(l)out.push(l);return out;}lines=measure();while(size>13&&lines.length*(size+12)>h-102){size--;lines=measure();}const max=Math.floor((h-102)/(size+12));lines.slice(0,max).forEach((v,i)=>awardText(v,140,y+111+size+i*(size+12),size,fg,720,'left',400,answerFont));albumAsset('flower',895,y+h-248,170,250,null,11);albumAsset('flowerTape',925,y+h-59,105,43,null,6);}
 function drawAlbum(){const H=cv.height,T=tall(),fg=colors[2];if(layerBase()){drawAlbumBaseDecor(H);drawAlbumHeading(T);}for(let i=0;i<6;i++)if(layerCard(i))drawAlbumCard(cardRect(i),slots[i],i,i===5?custom||cats[i]:cats[i]);if(layerQuestion())drawAlbumQuestion(T?1450:1055,T?310:244);if(layerBase()){awardText(WATERMARK,T?928:962,H-(T?105:20),19,rgba(fg,.5),340,'right',400,AWARD_LATIN); /* album: kept clear of the main page's right edge */}}
+// v1.4 trial: background ornaments for the awards theme. Painted once per (kind, colour, height) into an offscreen layer,
+// then composited between the background gradient and the spotlights. AWARDS_DECOR: '', 'A','B','C','D' or e.g. 'BC'.
+let DECOR_STRENGTH=1.5;/* 使用者 2026-12-04 選定「明顯」 */const AWARD_PATTERNS=['','P1','P5','P6','P7'];let AWARDS_DECOR=(()=>{const m=/[?&]decor=([A-DP0-9]{0,6})/.exec(location.search);return m?m[1]:'P1';})();
+const DECOR_CACHE=new Map();
+function decorRand(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
+function decorDamask(o,H,c){ // A: double ogee trellis with rosettes and leaf sprigs, tiled, faded toward the middle
+ const tw=170,th=236,t=newSurface(tw,th),p=t.getContext('2d');p.strokeStyle=c;p.fillStyle=c;p.lineCap='round';
+ const ogee=(cx,dx)=>{p.beginPath();p.moveTo(cx,0);p.bezierCurveTo(cx+dx,th*.2,cx+dx,th*.3,cx,th*.5);p.bezierCurveTo(cx-dx,th*.7,cx-dx,th*.8,cx,th);p.stroke();};
+ for(const [dx,lw] of [[58,1.5],[50,.8]]){p.lineWidth=lw;ogee(0,dx);ogee(tw,dx);p.save();p.translate(tw,0);p.scale(-1,1);ogee(0,dx);ogee(tw,dx);p.restore();}
+ const leaf=(x,y,a,l,w)=>{p.save();p.translate(x,y);p.rotate(a);p.beginPath();p.moveTo(0,0);p.quadraticCurveTo(l*.5,-w,l,0);p.quadraticCurveTo(l*.5,w,0,0);p.fill();p.restore();};
+ const rosette=(x,y,s)=>{p.save();p.translate(x,y);p.scale(s,s);
+  for(let k=0;k<8;k++){const a=k*Math.PI/4;p.save();p.rotate(a);p.beginPath();p.moveTo(0,0);p.bezierCurveTo(7,-6,16,-5,19,0);p.bezierCurveTo(16,5,7,6,0,0);p.globalAlpha=k%2?.55:1;p.fill();p.restore();}
+  p.globalAlpha=1;p.lineWidth=1.2;p.beginPath();p.arc(0,0,24,0,7);p.stroke();p.beginPath();p.arc(0,0,4,0,7);p.save();p.globalCompositeOperation='destination-out';p.fill();p.restore();
+  for(const a of [-Math.PI/2,Math.PI/2]){leaf(0,a<0?-26:26,a,24,6);leaf(0,a<0?-30:30,a-.5,16,4.5);leaf(0,a<0?-30:30,a+.5,16,4.5);}
+  p.restore();};
+ rosette(tw/2,th*.5,1);for(const [x,y] of [[0,0],[tw,0],[0,th],[tw,th]])rosette(x,y,.62);
+ for(const [x,y] of [[tw/2,0],[tw/2,th],[0,th/2],[tw,th/2]]){p.beginPath();p.arc(x,y,2.6,0,7);p.fill();}
+ const pat=o.createPattern(t,'repeat');o.save();o.globalAlpha=Math.min(1,.085*DECOR_STRENGTH);o.fillStyle=pat;o.translate(540-tw*3.5,-th*.25);o.fillRect(-tw,-th,1080+tw*8,H+th*2);o.restore();
+ o.save();o.globalCompositeOperation='destination-out';const g=o.createRadialGradient(540,H*.5,60,540,H*.5,Math.max(640,H*.52));g.addColorStop(0,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,0)');o.fillStyle=g;o.fillRect(0,0,1080,H);o.restore();}
+function decorDeco(o,H,c){ // B: Art Deco frame, stepped corners and corner sunbursts
+ o.save();o.strokeStyle=c;o.fillStyle=c;o.lineCap='square';
+ const frame=(i,a,lw)=>{o.globalAlpha=a;o.lineWidth=lw;const s=26;o.beginPath();o.moveTo(i+s,i);o.lineTo(1080-i-s,i);o.lineTo(1080-i-s,i+8);o.lineTo(1080-i-8,i+8);o.lineTo(1080-i-8,i+s);o.lineTo(1080-i,i+s);o.lineTo(1080-i,H-i-s);o.lineTo(1080-i-8,H-i-s);o.lineTo(1080-i-8,H-i-8);o.lineTo(1080-i-s,H-i-8);o.lineTo(1080-i-s,H-i);o.lineTo(i+s,H-i);o.lineTo(i+s,H-i-8);o.lineTo(i+8,H-i-8);o.lineTo(i+8,H-i-s);o.lineTo(i,H-i-s);o.lineTo(i,i+s);o.lineTo(i+8,i+s);o.lineTo(i+8,i+8);o.lineTo(i+s,i+8);o.closePath();o.stroke();};
+ frame(14,.42,1.4);frame(22,.22,1);
+ const fan=(x,y,ang)=>{o.save();o.translate(x,y);o.rotate(ang);
+  for(let k=0;k<=12;k++){const a=k/12*Math.PI/2;o.globalAlpha=k%3===0?.26:.13;o.lineWidth=k%3===0?1.3:.9;o.beginPath();o.moveTo(Math.cos(a)*18,Math.sin(a)*18);o.lineTo(Math.cos(a)*(k%3===0?132:104),Math.sin(a)*(k%3===0?132:104));o.stroke();}
+  for(const [r,a] of [[46,.3],[72,.18],[140,.22]]){o.globalAlpha=a;o.lineWidth=1.1;o.beginPath();o.arc(0,0,r,0,Math.PI/2);o.stroke();}
+  o.globalAlpha=.4;o.beginPath();o.arc(0,0,7,0,Math.PI/2);o.lineTo(0,0);o.fill();o.restore();};
+ fan(30,30,0);fan(1050,30,Math.PI/2);fan(1050,H-30,Math.PI);fan(30,H-30,-Math.PI/2);
+ // a small stepped crest centred on the bottom edge
+ o.globalAlpha=.3;o.lineWidth=1.2;const by=H-14;o.beginPath();for(const [w,h] of [[150,0],[110,9],[70,18]]){o.moveTo(540-w/2,by-h);o.lineTo(540+w/2,by-h);}o.stroke();
+ o.restore();}
+function decorDust(o,H,c){ // C: drifting gold motes and a few four-point sparkles, denser under the spotlights
+ const r=decorRand(20261204),spark=(x,y,s,a)=>{o.globalAlpha=a;o.beginPath();o.moveTo(x,y-s);o.quadraticCurveTo(x+s*.12,y-s*.12,x+s*.7,y);o.quadraticCurveTo(x+s*.12,y+s*.12,x,y+s);o.quadraticCurveTo(x-s*.12,y+s*.12,x-s*.7,y);o.quadraticCurveTo(x-s*.12,y-s*.12,x,y-s);o.fill();};
+ o.save();o.fillStyle=c;const hot=(x,y)=>Math.max(Math.exp(-(((x-200)/170)**2)-((y-260)/420)**2),.7*Math.exp(-(((x-865)/150)**2)-((y-250)/400)**2));
+ let n=0;while(n<190){const x=r()*1080,y=r()*H;if(r()>.18+hot(x,y)*.82)continue;n++;const s=.8+r()*r()*2.6,a=.24+r()*.5*(.45+hot(x,y));
+  const g=o.createRadialGradient(x,y,0,x,y,s*4);g.addColorStop(0,rgba(mix(c,'#ffffff',.5),a));g.addColorStop(.35,rgba(c,a*.45));g.addColorStop(1,rgba(c,0));o.fillStyle=g;o.globalAlpha=1;o.fillRect(x-s*4,y-s*4,s*8,s*8);}
+ o.fillStyle=mix(c,'#ffffff',.35);for(const [x,y,s,a] of [[96,330,9,.45],[318,470,6,.35],[742,300,7,.38],[985,420,10,.42],[520,262,5,.3],[60,H*.62,7,.28],[1022,H*.7,8,.3],[880,H*.9,6,.25],[170,H*.93,5,.22]])spark(x,y,s,a);
+ o.restore();}
+function decorCurtain(o,H,c,bg){ // D: stage drapes at both edges with a scalloped valance
+ o.save();const dark=mix(bg,'#000000',.35);
+ for(const side of [0,1]){o.save();if(side){o.translate(1080,0);o.scale(-1,1);}
+  const w=118;const g=o.createLinearGradient(0,0,w,0);g.addColorStop(0,rgba(dark,.55));g.addColorStop(1,rgba(dark,0));o.fillStyle=g;o.fillRect(0,0,w,H);
+  for(let k=0;k<5;k++){const x=6+k*21+(k%2)*3,lw=9+(k%3)*3;const lg=o.createLinearGradient(x-lw,0,x+lw,0);lg.addColorStop(0,rgba(c,0));lg.addColorStop(.5,rgba(mix(c,'#ffffff',.2),.11-k*.017));lg.addColorStop(1,rgba(c,0));o.fillStyle=lg;
+   o.beginPath();o.moveTo(x-lw,0);o.bezierCurveTo(x-lw+4,H*.35,x-lw-6,H*.7,x-lw+2,H);o.lineTo(x+lw+2,H);o.bezierCurveTo(x+lw-6,H*.7,x+lw+4,H*.35,x+lw,0);o.closePath();o.fill();}
+  o.restore();}
+ // valance: shallow scallops along the top edge, with a thin gold hem
+ const sw=72,sh=20;o.fillStyle=rgba(dark,.5);o.beginPath();o.moveTo(0,0);for(let x=0;x<1080;x+=sw){o.quadraticCurveTo(x+sw/2,sh*2,x+sw,0);}o.lineTo(1080,0);o.closePath();o.fill();
+ o.strokeStyle=rgba(c,.32);o.lineWidth=1.3;o.beginPath();o.moveTo(0,0);for(let x=0;x<1080;x+=sw){o.quadraticCurveTo(x+sw/2,sh*2,x+sw,0);}o.stroke();
+ o.restore();}
+// v1.4 trial: full-bleed wallpaper patterns, all faint and faded toward the middle (same treatment as the first damask).
+function decorTiled(o,H,c,tw,th,paint,alpha=.085){const t=newSurface(tw,th),p=t.getContext('2d');p.strokeStyle=c;p.fillStyle=c;p.lineCap='round';p.lineJoin='round';paint(p,tw,th);
+ const pat=o.createPattern(t,'repeat');o.save();o.globalAlpha=Math.min(1,alpha*DECOR_STRENGTH);o.fillStyle=pat;o.translate(540-tw*Math.ceil(540/tw)-tw/2,-th*.25);o.fillRect(-tw,-th,1080+tw*8,H+th*2);o.restore();
+ o.save();o.globalCompositeOperation='destination-out';const g=o.createRadialGradient(540,H*.5,60,540,H*.5,Math.max(640,H*.52));g.addColorStop(0,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,0)');o.fillStyle=g;o.fillRect(0,0,1080,H);o.restore();}
+const leafAt=(p,x,y,a,l,w)=>{p.save();p.translate(x,y);p.rotate(a);p.beginPath();p.moveTo(0,0);p.quadraticCurveTo(l*.5,-w,l,0);p.quadraticCurveTo(l*.5,w,0,0);p.fill();p.restore();};
+const WALLPAPERS={
+ // P2 classic damask medallion: mirrored acanthus scrolls around a lily, half-drop repeat
+ P2:(o,H,c)=>decorTiled(o,H,c,200,300,(p,tw,th)=>{const med=(x,y,s)=>{p.save();p.translate(x,y);p.scale(s,s);
+   for(const sx of [1,-1]){p.save();p.scale(sx,1);
+    p.lineWidth=2;p.beginPath();p.moveTo(0,70);p.bezierCurveTo(40,60,62,20,44,-14);p.bezierCurveTo(30,-40,8,-38,10,-20);p.stroke();
+    p.beginPath();p.arc(16,-18,5,0,7);p.fill();
+    for(const [x,y,a,l] of [[44,-14,-2.2,26],[52,16,-.4,30],[38,48,.5,26],[22,64,1.2,20]])leafAt(p,x,y,a,l,7);
+    p.lineWidth=1.4;p.beginPath();p.moveTo(0,-62);p.bezierCurveTo(18,-80,30,-96,14,-112);p.stroke();leafAt(p,14,-112,-1.9,18,5);
+    p.beginPath();p.moveTo(0,86);p.bezierCurveTo(14,96,30,100,40,92);p.stroke();p.beginPath();p.arc(40,92,3,0,7);p.fill();
+    p.restore();}
+   p.beginPath();p.moveTo(0,-70);p.bezierCurveTo(12,-50,12,-24,0,-6);p.bezierCurveTo(-12,-24,-12,-50,0,-70);p.fill();
+   p.beginPath();p.moveTo(0,-6);p.lineTo(0,84);p.lineWidth=1.6;p.stroke();for(const y of [10,34,58])leafAt(p,0,y,-.55,16,4.5),leafAt(p,0,y,Math.PI+.55,16,4.5);
+   p.restore();};
+  med(tw/2,th/2,.95);med(0,0,.95);med(tw,0,.95);med(0,th,.95);med(tw,th,.95);
+  for(const [x,y] of [[0,th/2],[tw,th/2],[tw/2,0],[tw/2,th]]){p.beginPath();for(let k=0;k<4;k++){const a=k*Math.PI/2;leafAt(p,x,y,a,12,4);}p.arc(x,y,2.4,0,7);p.fill();}
+ },.08),
+ // P3 laurel: small wreaths echoing the heading's laurel branch, offset grid
+ P3:(o,H,c)=>decorTiled(o,H,c,150,150,(p,tw,th)=>{const wreath=(x,y,r)=>{p.save();p.translate(x,y);
+   for(const sx of [1,-1]){p.save();p.scale(sx,1);p.lineWidth=1.3;p.beginPath();p.arc(0,0,r,Math.PI*.62,Math.PI*1.38+Math.PI*.0);p.stroke();
+    for(let k=0;k<7;k++){const a=Math.PI*.66+k*.1*Math.PI;const x2=Math.cos(a)*r,y2=Math.sin(a)*r;leafAt(p,x2,y2,a+Math.PI/2+.5,11,3.6);leafAt(p,x2,y2,a-Math.PI/2-.5+Math.PI,11,3.6);}
+    p.restore();}
+   p.beginPath();p.arc(0,r*.05,2.4,0,7);p.fill();p.restore();};
+  wreath(tw/2,th/2,24);for(const [x,y] of [[0,0],[tw,0],[0,th],[tw,th]]){p.save();p.translate(x,y);p.beginPath();p.moveTo(0,-5);p.quadraticCurveTo(.7,-.7,4,0);p.quadraticCurveTo(.7,.7,0,5);p.quadraticCurveTo(-.7,.7,-4,0);p.quadraticCurveTo(-.7,-.7,0,-5);p.fill();p.restore();}
+ },.09),
+ // P4 Art Deco fan scales (seigaiha-like), concentric arcs
+ P4:(o,H,c)=>decorTiled(o,H,c,96,48,(p,tw,th)=>{const r=tw/2;p.lineWidth=1.1;const fan=(x,y)=>{for(const k of [1,.78,.56,.34]){p.beginPath();p.arc(x,y,r*k,Math.PI,0);p.stroke();}p.beginPath();p.arc(x,y,2,0,7);p.fill();};
+  fan(0,th);fan(tw,th);fan(tw/2,th*.5);fan(0,0+th*0);fan(tw,0);fan(tw/2,th*1.5);},.075),
+ // P5 harlequin: thin diamond lattice with tiny four-point stars at the crossings
+ P5:(o,H,c)=>decorTiled(o,H,c,110,150,(p,tw,th)=>{p.lineWidth=1;p.beginPath();p.moveTo(tw/2,0);p.lineTo(tw,th/2);p.lineTo(tw/2,th);p.lineTo(0,th/2);p.closePath();p.stroke();
+  const st=(x,y,s)=>{p.beginPath();p.moveTo(x,y-s);p.quadraticCurveTo(x+s*.14,y-s*.14,x+s*.7,y);p.quadraticCurveTo(x+s*.14,y+s*.14,x,y+s);p.quadraticCurveTo(x-s*.14,y+s*.14,x-s*.7,y);p.quadraticCurveTo(x-s*.14,y-s*.14,x,y-s);p.fill();};
+  for(const [x,y] of [[tw/2,0],[tw,th/2],[tw/2,th],[0,th/2]])st(x,y,9);st(tw/2,th/2,4);p.beginPath();p.arc(tw/4,th/4,1.3,0,7);p.arc(tw*.75,th*.75,1.3,0,7);p.fill();},.11),
+ // P6 vine: flowing stems with leaves and small blossoms, diagonal flow
+ P6:(o,H,c)=>decorTiled(o,H,c,220,220,(p,tw,th)=>{p.lineWidth=1.4;
+  const stem=(dx)=>{p.beginPath();p.moveTo(dx,th);p.bezierCurveTo(dx+60,th*.7,dx-30,th*.35,dx+40,0);p.stroke();};stem(30);stem(30+tw);stem(30-tw);
+  const bud=(x,y,s)=>{p.save();p.translate(x,y);for(let k=0;k<5;k++){p.rotate(Math.PI*2/5);leafAt(p,0,0,0,s,s*.42);}p.globalCompositeOperation='destination-out';p.beginPath();p.arc(0,0,s*.22,0,7);p.fill();p.restore();};
+  for(const [t,a] of [[.15,-.6],[.32,2.6],[.5,-.3],[.68,2.8],[.85,-.7]]){const y=th*(1-t),x=30+((1-t)**3*0+3*(1-t)**2*t*60+3*(1-t)*t*t*-30+t**3*40);leafAt(p,x,y,a,20,6);}
+  bud(150,70,15);bud(120,175,10);bud(185,140,7);p.beginPath();p.arc(150,70,2.2,0,7);p.fill();
+  p.beginPath();p.moveTo(52,128);p.bezierCurveTo(84,120,106,140,120,175);p.stroke();p.beginPath();p.moveTo(64,62);p.bezierCurveTo(96,52,128,56,150,70);p.stroke();},.085),
+ // P7 quatrefoil (Moroccan) lattice
+ P7:(o,H,c)=>decorTiled(o,H,c,120,120,(p,tw,th)=>{p.lineWidth=1.3;const q=(x,y,r)=>{p.beginPath();for(let k=0;k<4;k++){const a=k*Math.PI/2;p.moveTo(x+Math.cos(a)*r*1.2+Math.cos(a+Math.PI/2)*r*.5,y+Math.sin(a)*r*1.2+Math.sin(a+Math.PI/2)*r*.5);p.arc(x+Math.cos(a)*r*.75,y+Math.sin(a)*r*.75,r*.62,a+Math.PI/2,a-Math.PI/2,true);}p.stroke();};
+  for(const [x,y] of [[0,0],[tw,0],[0,th],[tw,th],[tw/2,th/2]])q(x,y,30);for(const [x,y] of [[tw/2,0],[0,th/2],[tw,th/2],[tw/2,th]]){p.beginPath();p.arc(x,y,2.4,0,7);p.fill();}},.09),
+ // P8 hearts: tiny hearts and dots on a soft trellis (echoes the empty-card ♡)
+ P8:(o,H,c)=>decorTiled(o,H,c,120,104,(p,tw,th)=>{const heart=(x,y,s,fill)=>{p.save();p.translate(x,y);p.scale(s,s);p.beginPath();p.moveTo(0,4);p.bezierCurveTo(-10,-4,-6,-12,0,-6);p.bezierCurveTo(6,-12,10,-4,0,4);p.closePath();if(fill)p.fill();else{p.lineWidth=1.2/s;p.stroke();}p.restore();};
+  heart(tw/2,th/2,1.5,false);heart(0,0,1.5,false);heart(tw,0,1.5,false);heart(0,th,1.5,false);heart(tw,th,1.5,false);
+  for(const [x,y] of [[tw/2,0],[0,th/2],[tw,th/2],[tw/2,th]]){p.beginPath();p.arc(x,y,1.8,0,7);p.fill();}
+  p.lineWidth=.8;p.setLineDash([2,5]);p.beginPath();p.moveTo(0,th/2);p.lineTo(tw/2,0);p.lineTo(tw,th/2);p.lineTo(tw/2,th);p.closePath();p.stroke();},.1),
+};
+function drawAwardsDecor(base,bg){if(!AWARDS_DECOR)return;const H=cv.height,key=AWARDS_DECOR+'|'+DECOR_STRENGTH+'|'+base+'|'+bg+'|'+H;let layer=DECOR_CACHE.get(key);
+ if(!layer){layer=newSurface(1080,H);const o=layer.getContext('2d');
+  const pm=/P\d/.exec(AWARDS_DECOR);if(pm){if(pm[0]==='P1')decorDamask(o,H,base);else if(WALLPAPERS[pm[0]])WALLPAPERS[pm[0]](o,H,base);}else if(AWARDS_DECOR.includes('A'))decorDamask(o,H,base);if(AWARDS_DECOR.includes('D'))decorCurtain(o,H,base,bg);if(AWARDS_DECOR.includes('B'))decorDeco(o,H,base);if(AWARDS_DECOR.includes('C'))decorDust(o,H,base);
+  if(DECOR_CACHE.size>12)DECOR_CACHE.clear();DECOR_CACHE.set(key,layer);}
+ ctx.drawImage(layer,0,0,1080,H);}
 function drawAwards(){
 
   const [bg,base,fg,tag,mask,paper]=colors; const params=materialParams(),light=params.light/100,masked=layerMasked();
   if(layerBase()){
   ctx.clearRect(0,0,1080,cv.height);
   let bgGrad=ctx.createLinearGradient(0,0,1080,cv.height); bgGrad.addColorStop(0,mix(bg,'#000000',.22)); bgGrad.addColorStop(.56,bg); bgGrad.addColorStop(1,mix(bg,'#0e0e0e',.08)); ctx.fillStyle=bgGrad; ctx.fillRect(0,0,1080,cv.height);
+  drawAwardsDecor(base,bg);
   {
     drawBeam(138,-20,250,585,52,295,base,.34*light+.06);
     drawBeam(920,-16,810,560,44,235,base,.18*light+.03);
@@ -276,13 +383,47 @@ function controls(){const fs=$('albumFontStatus');if(fs)fs.hidden=theme!=='album
   document.querySelectorAll('#themes [data-theme]').forEach(b=>{const on=b.dataset.theme===theme;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))});
   document.querySelectorAll('[data-palette-group]').forEach(g=>{g.hidden=g.dataset.paletteGroup!==theme});
   document.querySelectorAll('[data-palette-index]').forEach(b=>{const on=Number(b.dataset.paletteIndex)===(b.dataset.paletteTheme==='awards'?awardIndex:albumIndex);b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))});
+  syncPatternButtons();
   $('author').value=author;$('answer').value=answer;$('question').value=question;syncEditTargets();
 }
+
+// v1.4: awards background pattern picker (無 + four wallpapers). Swatches are painted with the current palette.
+function syncPatternButtons(){const box=$('patternBox');if(!box)return;box.hidden=theme!=='awards';const [bg,base]=themeColors.awards||colors;
+ document.querySelectorAll('#patterns [data-pattern]').forEach(b=>{const on=b.dataset.pattern===AWARDS_DECOR;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));
+  const c=b.querySelector('canvas');if(!c)return;const key=b.dataset.pattern+bg+base;if(c.dataset.key===key)return;c.dataset.key=key;const o=c.getContext('2d');o.fillStyle=bg;o.fillRect(0,0,96,96);
+  const big=newSurface(1080,420),bo=big.getContext('2d'),k=b.dataset.pattern;const old=DECOR_STRENGTH;DECOR_STRENGTH=3.2;try{if(k==='P1')decorDamask(bo,420,base);else WALLPAPERS[k](bo,420,base);}finally{DECOR_STRENGTH=old;}
+  o.drawImage(big,0,0,192,192,0,0,96,96);});}
+$('patterns').addEventListener('click',e=>{const b=e.target.closest('[data-pattern]');if(!b)return;AWARDS_DECOR=b.dataset.pattern;syncPatternButtons();draw();});
 $('presets').addEventListener('click',e=>{const b=e.target.closest('[data-palette-index]');if(!b||b.dataset.paletteTheme!==theme)return;const i=Number(b.dataset.paletteIndex);if(theme==='awards')awardIndex=i;else albumIndex=i;colors=palettes[theme][i].slice(1);themeColors[theme]=colors.slice();controls();draw()});
 function reset(demo){demo=false;slots=cats.map((_,i)=>({src:demo?DEMO[i]:'',name:demo?'周元':'',zoom:1,px:0,py:0}));author=demo?'Liv':'';answer=demo?'「以我有限的情感認知，我確定，你是我此生唯一想要共度一生的人。」——周元':'';question=demo?qs[1]:qs[0];custom=demo?'年度最想結婚':'';controls();draw();queueAlbumHand()}function edit(i){active=i;let s=slots[i];$('slotTitle').textContent=i===5?custom||cats[i]:cats[i];$('name').value=s.name;$('customLabel').hidden=i!==5;$('custom').disabled=i!==5;$('custom').value=i===5?custom:'';$('upload').value='';$('zoom').value=s.zoom;$('panX').value=s.px;$('panY').value=s.py;$('editor').showModal();drawCropPreview()}$('name').oninput=()=>{slots[active].name=$('name').value;draw()};$('custom').oninput=()=>{if(active!==5)return;custom=$('custom').value;$('slotTitle').textContent=custom||cats[5];draw()};for(let [id,key] of [['zoom','zoom'],['panX','px'],['panY','py']])$(id).oninput=()=>{slots[active][key]=+$(id).value;draw()};$('upload').onchange=async()=>{let f=$('upload').files[0];if(!f)return;let idx=active;try{let bitmap=await createImageBitmap(f),c=document.createElement('canvas'),r=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));c.width=Math.round(bitmap.width*r);c.height=Math.round(bitmap.height*r);c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);bitmap.close();Object.assign(slots[idx],{src:c.toDataURL('image/png'),zoom:1,px:0,py:0});$('zoom').value=1;$('panX').value=0;$('panY').value=0;draw()}catch(e){tellUser('無法讀取這張圖片，請嘗試 JPG 或 PNG。')}};$('remove').onclick=()=>{slots[active].src='';draw()};$('close').onclick=()=>$('editor').close();$('editor').onclose=()=>{syncEditTargets()};function cardRect(i){const row=Math.floor(i/3),col=i%3;if(tall())return theme==='awards'?{x:76+col*324,y:350+row*515,w:280,h:423,ix:1.5,iy:1.5,iw:277,ih:420}:{x:80+col*320,y:400+row*505,w:280,h:414,ix:10,iy:10,iw:260,ih:394};return theme==='awards'?{x:76+col*324,y:260+row*380,w:280,h:284,ix:1.5,iy:1.5,iw:277,ih:281}:{x:80+col*320,y:278+row*372,w:280,h:289,ix:10,iy:10,iw:260,ih:279};}
+// v1.4: drag a filled card onto another card to swap them (picture, crop and name travel together; award titles stay).
+// Mouse/pen: press and move. Touch: hold ~0.4 s (a short buzz where supported), then drag; a quick tap still opens the editor.
+var dragSwap={from:-1,over:-1,active:false,suppress:false,ghost:null,timer:0,sx:0,sy:0,id:null};
+function slotFilled(i){const s=slots[i];return !!(s&&(s.src||s.name));}
+function slotAt(cx,cy){const r=cv.getBoundingClientRect(),scale=Math.min(r.width/cv.width,r.height/cv.height),x=(cx-r.left-(r.width-cv.width*scale)/2)/scale,y=(cy-r.top-(r.height-cv.height*scale)/2)/scale;for(let i=0;i<6;i++){const g=cardRect(i);if(x>=g.x&&x<=g.x+g.w&&y>=g.y&&y<=g.y+g.h)return i;}return -1;}
+function dragGhost(i){const g=cardRect(i),w=Math.round(Math.min(104,g.w*.38)),h=Math.round(w*g.h/g.w),c=document.createElement('canvas');c.width=w*2;c.height=h*2;c.className='drag-ghost';c.style.width=w+'px';c.style.height=h+'px';c.getContext('2d').drawImage(cv,g.x,g.y,g.w,g.h,0,0,c.width,c.height);document.body.append(c);return c;}
+function moveGhost(x,y){const g=dragSwap.ghost;if(g){g.style.left=(x-g.offsetWidth/2)+'px';g.style.top=(dragSwap.touch?y-g.offsetHeight-28:y-g.offsetHeight*.6)+'px';}}
+function markDrop(j){const bs=[...$('editTargets').children];bs.forEach((b,k)=>{b.classList.toggle('drop-target',k===j&&j!==dragSwap.from);b.classList.toggle('drag-source',k===dragSwap.from);});dragSwap.over=j;}
+function startSlotDrag(i,x,y){dragSwap.active=true;dragSwap.from=i;dragSwap.ghost=dragGhost(i);moveGhost(x,y);markDrop(i);document.body.classList.add('slot-dragging');try{navigator.vibrate&&navigator.vibrate(12);}catch(e){}}
+function endSlotDrag(commit){clearTimeout(dragSwap.timer);const was=dragSwap.active,from=dragSwap.from,to=dragSwap.over;
+ if(dragSwap.ghost)dragSwap.ghost.remove();dragSwap.ghost=null;document.body.classList.remove('slot-dragging');[...$('editTargets').children].forEach(b=>b.classList.remove('drop-target','drag-source'));
+ dragSwap.active=false;dragSwap.from=-1;dragSwap.over=-1;dragSwap.id=null;
+ if(was){dragSwap.suppress=true;setTimeout(()=>{dragSwap.suppress=false},350);if(commit&&to>=0&&to!==from){const t=slots[from];slots[from]=slots[to];slots[to]=t;draw();}}}
+function wireSlotDrag(b,i){
+ b.addEventListener('pointerdown',e=>{dragSwap.suppress=false;if(e.button!==0||!slotFilled(i))return;dragSwap.id=e.pointerId;dragSwap.touch=e.pointerType==='touch';dragSwap.sx=e.clientX;dragSwap.sy=e.clientY;dragSwap.from=i;
+  if(e.pointerType==='touch'){clearTimeout(dragSwap.timer);dragSwap.timer=setTimeout(()=>{if(dragSwap.id===e.pointerId){try{b.setPointerCapture(e.pointerId)}catch(_){}startSlotDrag(i,dragSwap.sx,dragSwap.sy);}},400);}});
+ b.addEventListener('pointermove',e=>{if(dragSwap.id!==e.pointerId)return;const d=Math.hypot(e.clientX-dragSwap.sx,e.clientY-dragSwap.sy);
+  if(!dragSwap.active){if(e.pointerType==='touch'){if(d>10){clearTimeout(dragSwap.timer);dragSwap.id=null;}return;}if(d>6){try{b.setPointerCapture(e.pointerId)}catch(_){}startSlotDrag(i,e.clientX,e.clientY);}else return;}
+  e.preventDefault();moveGhost(e.clientX,e.clientY);markDrop(slotAt(e.clientX,e.clientY));});
+ b.addEventListener('pointerup',e=>{if(dragSwap.id!==e.pointerId)return;if(dragSwap.active){e.preventDefault();endSlotDrag(true);}else{clearTimeout(dragSwap.timer);dragSwap.id=null;}});
+ b.addEventListener('pointercancel',()=>{clearTimeout(dragSwap.timer);if(dragSwap.active)endSlotDrag(false);dragSwap.id=null;});
+ b.addEventListener('touchmove',e=>{if(dragSwap.active)e.preventDefault();},{passive:false});
+ b.addEventListener('contextmenu',e=>{if(dragSwap.active||dragSwap.id!==null)e.preventDefault();});
+ b.addEventListener('dragstart',e=>e.preventDefault());}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dragSwap.active)endSlotDrag(false);});
 function syncEditTargets(){const r=cv.getBoundingClientRect(),wr=$('artWrap').getBoundingClientRect(),scale=Math.min(r.width/cv.width,r.height/cv.height);const ox=r.left-wr.left+(r.width-cv.width*scale)/2,oy=r.top-wr.top+(r.height-cv.height*scale)/2;for(const [i,b] of [...$('editTargets').children].entries()){const g=cardRect(i);Object.assign(b.style,{left:(ox+g.x*scale)+'px',top:(oy+g.y*scale)+'px',width:g.w*scale+'px',height:g.h*scale+'px'});b.setAttribute('aria-label','編輯第'+(i+1)+'格：'+(i===5?custom||cats[i]:cats[i]));}}
 function drawCropPreview(){const c=$('cropPreview'),g=cardRect(active),s=slots[active];if(!s)return;c.width=Math.round(g.iw*2);c.height=Math.round(g.ih*2);const o=c.getContext('2d');o.fillStyle=colors[4];o.fillRect(0,0,c.width,c.height);const im=getImg(s.src);if(im){let z=Math.max(c.width/im.width,c.height/im.height)*s.zoom,iw=im.width*z,ih=im.height*z;o.drawImage(im,(c.width-iw)*(s.px+1)/2,(c.height-ih)*(s.py+1)/2,iw,ih)}else{o.fillStyle=contrast(colors[4]);o.font='28px system-ui';o.textAlign='center';o.textBaseline='middle';o.fillText('尚未上傳圖片',c.width/2,c.height/2);}}
-for(let i=0;i<6;i++){const b=document.createElement('button');b.type='button';b.innerHTML='<span aria-hidden="true">編輯</span>';b.onclick=()=>edit(i);$('editTargets').append(b)}
+for(let i=0;i<6;i++){const b=document.createElement('button');b.type='button';b.innerHTML='<span aria-hidden="true">編輯</span>';b.onclick=()=>{if(dragSwap.suppress)return;edit(i)};wireSlotDrag(b,i);$('editTargets').append(b)}
 var platformBtn=document.createElement('button');platformBtn.type='button';platformBtn.className='title-target';platformBtn.title='點選修改';platformBtn.onclick=()=>openPlatformEdit();
 var platformInput=document.createElement('input');platformInput.className='platform-input';platformInput.maxLength=12;platformInput.hidden=true;platformInput.setAttribute('aria-label','標題中的平台名稱');platformInput.autocomplete='off';platformInput.spellcheck=false;
 $('artWrap').append(platformBtn,platformInput);let platformBefore='';
@@ -352,7 +493,7 @@ function snapshotEnding(){
  const c=newSurface(cv.width,cv.height),old=ctx;const [bg,base,fg,tag]=colors;const H=cv.height;
  try{ctx=c.getContext('2d');rect(0,0,1080,H,bg);
   if(theme==='awards'){
-   const params=materialParams();const g=ctx.createLinearGradient(0,0,1080,H);g.addColorStop(0,mix(bg,'#000000',.22));g.addColorStop(.56,bg);g.addColorStop(1,mix(bg,'#0e0e0e',.08));rect(0,0,1080,H,g);
+   const params=materialParams();const g=ctx.createLinearGradient(0,0,1080,H);g.addColorStop(0,mix(bg,'#000000',.22));g.addColorStop(.56,bg);g.addColorStop(1,mix(bg,'#0e0e0e',.08));rect(0,0,1080,H,g);drawAwardsDecor(base,bg);
    drawBeam(138,-20,250,585,52,295,base,.34*params.light/100+.06);drawBeam(920,-16,810,560,44,235,base,.18*params.light/100+.03);
    const y=H*.48;star(540,y-180,20,base);fadeLine(300,y-180,208,base);fadeLine(572,y-180,208,base);
    awardText('今年很幸福，',540,y,67,titleFill(fg,190,y-75,700,95,params.shine,24),860,'center',700);
@@ -464,14 +605,14 @@ var DRAFT_DB='recap-draft',DRAFT_STORE='draft',draftReady=false,draftTimer=0; //
 function draftStatus(msg){const e=$('draftStatus');if(e)e.textContent=msg;}
 function draftDb(){return new Promise((ok,fail)=>{let rq;try{rq=indexedDB.open(DRAFT_DB,1);}catch(e){fail(e);return;}rq.onupgradeneeded=()=>rq.result.createObjectStore(DRAFT_STORE);rq.onsuccess=()=>ok(rq.result);rq.onerror=()=>fail(rq.error);rq.onblocked=()=>fail(new Error('blocked'));});}
 async function draftTx(mode,fn){const db=await draftDb();try{return await new Promise((ok,fail)=>{const tx=db.transaction(DRAFT_STORE,mode),rq=fn(tx.objectStore(DRAFT_STORE));tx.oncomplete=()=>ok(rq&&rq.result);tx.onerror=tx.onabort=()=>fail(tx.error);});}finally{db.close();}}
-function draftSnapshot(){return{v:1,savedAt:Date.now(),theme,format,awardIndex,albumIndex,author,answer,question,custom,platform,slots:slots.map(s=>({src:s.src,name:s.name,zoom:s.zoom,px:s.px,py:s.py}))};}
+function draftSnapshot(){return{v:1,savedAt:Date.now(),theme,format,awardIndex,albumIndex,author,answer,question,custom,platform,pattern:AWARDS_DECOR,slots:slots.map(s=>({src:s.src,name:s.name,zoom:s.zoom,px:s.px,py:s.py}))};}
 function queueDraftSave(){if(!draftReady)return;clearTimeout(draftTimer);draftTimer=setTimeout(saveDraft,700);}
 async function saveDraft(){try{await draftTx('readwrite',st=>st.put(draftSnapshot(),'current'));const d=new Date();draftStatus('草稿已自動保存在這台裝置（'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+'）。');}catch(e){draftStatus('這個瀏覽器目前無法保存草稿（例如無痕模式或空間不足），離開頁面後內容不會保留。');}}
 async function deleteDraft(){clearTimeout(draftTimer);try{await draftTx('readwrite',st=>st.delete('current'));}catch(e){}}
 async function restoreDraft(){let d=null;try{d=await withTimeout(draftTx('readonly',st=>st.get('current')),4000,null);}catch(e){}
  try{if(d&&d.v===1&&Array.isArray(d.slots)&&d.slots.length===6){
   slots=d.slots.map(s=>({src:typeof s.src==='string'?s.src:'',name:String(s.name||''),zoom:Math.min(3,Math.max(1,+s.zoom||1)),px:Math.min(1,Math.max(-1,+s.px||0)),py:Math.min(1,Math.max(-1,+s.py||0))}));
-  author=String(d.author||'');answer=String(d.answer||'');custom=String(d.custom||'');platform=String(d.platform||'').trim().slice(0,12)||PLATFORM_DEFAULT;question=qs.includes(d.question)?d.question:qs[0];
+  author=String(d.author||'');answer=String(d.answer||'');custom=String(d.custom||'');platform=String(d.platform||'').trim().slice(0,12)||PLATFORM_DEFAULT;if(typeof d.pattern==='string'&&AWARD_PATTERNS.includes(d.pattern)&&!/[?&]decor=/.test(location.search))AWARDS_DECOR=d.pattern;question=qs.includes(d.question)?d.question:qs[0];
   awardIndex=d.awardIndex>=0&&d.awardIndex<8?d.awardIndex|0:2;albumIndex=d.albumIndex>=0&&d.albumIndex<8?d.albumIndex|0:0;
   themeColors.awards=palettes.awards[awardIndex].slice(1);themeColors.album=palettes.album[albumIndex].slice(1);colors=themeColors[theme].slice();
   const tb=document.querySelector('#themes [data-theme="'+(d.theme==='album'?'album':'awards')+'"]');if(tb)tb.click();
@@ -491,12 +632,20 @@ $('startAnimation').onclick=async()=>{if(animPreparing)return;animPreparing=true
 $('animationPlay').onclick=()=>{if(anim&&anim.playing)stopAnimation();else playAnimation();};$('animationReplay').onclick=()=>{if(!anim)return;stopAnimation();renderAnimation(0);playAnimation();};$('animationSeek').oninput=()=>{if(!anim)return;stopAnimation();renderAnimation(Number($('animationSeek').value));};
 // V0.39: volume + per-sound mixer. Mixer changes re-render the soundtrack and resume from the current time.
 function syncVolume(){const v=Math.round((window.RecapSound?RecapSound.volume():.8)*100);$('soundVolume').value=String(v);$('soundVolumeOut').textContent=v+'%';}
-$('soundVolume').oninput=()=>{const v=+$('soundVolume').value;if(window.RecapSound)RecapSound.setVolume(v/100);$('soundVolumeOut').textContent=v+'%';};
+$('soundVolume').oninput=()=>{const v=+$('soundVolume').value;if(window.RecapSound)RecapSound.setVolume(v/100);$('soundVolumeOut').textContent=v+'%';if(!(anim&&anim.playing))queueSoundPreview(previewKind());};
+// v1.4: hear a change straight away. Each per-sound slider plays that sound at its new level (at most every 0.3 s while
+// dragging, plus once on release); the master slider does the same with the reveal sound when the animation is paused —
+// while it plays, the master level already changes live. The full soundtrack still re-renders in the background.
+function previewKind(){return 'reveal';}
+let previewTimer=0,previewLast=0,previewPending=null,previewJob=0;
+function queueSoundPreview(kind){if(!window.RecapSound||!RecapSound.renderSample)return;previewPending=kind;const wait=Math.max(0,300-(performance.now()-previewLast));clearTimeout(previewTimer);previewTimer=setTimeout(runSoundPreview,wait);}
+async function runSoundPreview(){const kind=previewPending;if(!kind||!soundOn)return;previewPending=null;previewLast=performance.now();const job=++previewJob;
+ try{RecapSound.unlock();const buf=await RecapSound.renderSample(theme,kind);if(job!==previewJob)return;RecapSound.playSample(buf);}catch(e){console.error(e);}}
 function fmtDb(v){return (v>0?'+':'')+v.toFixed(0)+' dB';}
 function buildMixer(){const box=$('mixerRows');box.textContent='';if(!window.RecapSound)return;
  for(const [kind,label] of RecapSound.MIX_KINDS[theme]){const row=document.createElement('label');row.className='mix-row';
   const name=document.createElement('span');name.textContent=label;const r=document.createElement('input');r.type='range';r.min='-24';r.max='12';r.step='1';r.value=String(RecapSound.mixDb(theme,kind));r.setAttribute('aria-label',label+' 音量');
-  const out=document.createElement('output');out.textContent=fmtDb(+r.value);r.oninput=()=>{out.textContent=fmtDb(+r.value);RecapSound.setMix(theme,kind,+r.value);queueSoundRerender();};
+  const out=document.createElement('output');out.textContent=fmtDb(+r.value);r.oninput=()=>{out.textContent=fmtDb(+r.value);RecapSound.setMix(theme,kind,+r.value);queueSoundRerender();queueSoundPreview(kind);};r.onchange=()=>{queueSoundPreview(kind);};
   row.append(name,r,out);box.append(row);}
  $('mixerExport').hidden=true;}
 let mixTimer=0,mixJob=0;

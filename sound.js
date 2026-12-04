@@ -187,7 +187,18 @@
   }
 
   async function renderSoundtrack(a, T, theme, stamp) {
-    const ac = new OfflineAudioContext(2, Math.ceil((a.duration + .2) * SR), SR);
+    const list = cues(a, T, theme, stamp);
+    const buf = await renderList(list, a.duration + .2, theme, null);
+    return { buffer: buf, cues: list };
+  }
+  // v1.4：只渲染一個音效，給調音滑桿即時試聽。音量鏈與整段音軌相同，並沿用整段最近一次的防破音倍率，聽到的大小跟成品一致。
+  const SAMPLE_LEN = { lift: 1.4, reveal: 2.6, empty: 1.6, question: 3.2, ending: 4.2, stamp: 1.4 };
+  async function renderSample(theme, kind) {
+    return renderList([{ t: .04, kind, i: 0 }], SAMPLE_LEN[kind] || 2.5, theme, lastNormalize);
+  }
+  // list: 提示點；fixedK: 指定的防破音倍率（null＝依本次峰值計算並記錄）
+  async function renderList(list, seconds, theme, fixedK) {
+    const ac = new OfflineAudioContext(2, Math.ceil(seconds * SR), SR);
     const comp = ac.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .2;
     const master = ac.createGain(); master.gain.value = 1.35;
     comp.connect(master).connect(ac.destination);
@@ -199,7 +210,6 @@
     const noise = noiseBuffer(ac, 1.2, 11), bright = theme === 'album' ? .7 : 1;
     const style = (theme === 'album' && revealStyle) || REVEAL_BY_THEME[theme];
     if (style === 'pageTurn') { try { await loadSample(pageTurnClip, 'assets/sfx/page-turn.wav'); } catch (e) { console.error(e); } }
-    const list = cues(a, T, theme, stamp);
     const kindOut = {}; // 每種音效一個增益節點，套用調音值
     const via = (kind, target) => { const key = kind + (target === dry ? ':dry' : target === bus ? ':bus' : ':tone');
       if (!kindOut[key]) { const g = ac.createGain(); g.gain.value = Math.pow(10, mixGainDb(theme, kind) / 20); g.connect(target); kindOut[key] = g; } return kindOut[key]; };
@@ -214,9 +224,10 @@
     const buf = await ac.startRendering();
     // 防破音：整段峰值超過 0.89（約 −1 dBFS）時等比例降低（瀏覽器壓縮器帶自動補償增益，不能當限制器用）
     let peak = 0; for (let ch = 0; ch < buf.numberOfChannels; ch++) { const d = buf.getChannelData(ch); for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > peak) peak = v; } }
-    lastNormalize = peak > .89 ? .89 / peak : 1;
-    if (peak > .89) { const k = .89 / peak; for (let ch = 0; ch < buf.numberOfChannels; ch++) { const d = buf.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] *= k; } }
-    return { buffer: buf, cues: list };
+    const k = fixedK != null ? fixedK : (peak > .89 ? .89 / peak : 1);
+    if (fixedK == null) lastNormalize = k;
+    if (k < 1) { for (let ch = 0; ch < buf.numberOfChannels; ch++) { const d = buf.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] *= k; } }
+    return buf;
   }
 
   // —— 即時播放（預覽） ——
@@ -233,8 +244,15 @@
     const at = ac.currentTime + .02; src.start(at, Math.max(0, offset)); return { ac, at, offset };
   }
   function stop() { if (src) { try { src.stop(); } catch (e) {} src.disconnect(); src = null; } }
+  let sampleSrc = null;
+  function playSample(buffer) {
+    const ac = context(); if (!ac || !buffer) return;
+    if (!masterGain) { masterGain = ac.createGain(); masterGain.gain.value = masterVol; masterGain.connect(ac.destination); }
+    if (sampleSrc) { try { sampleSrc.stop(); } catch (e) {} sampleSrc.disconnect(); }
+    sampleSrc = ac.createBufferSource(); sampleSrc.buffer = buffer; sampleSrc.connect(masterGain); sampleSrc.start(ac.currentTime + .01);
+  }
 
   function setRevealStyle(k, fixedPitch = true, clip) { if (REVEAL_STYLES[k]) revealStyle = k; revealFixedPitch = fixedPitch; if (clip && PAGE_TURN_HIT[clip]) pageTurnClip = clip; return revealStyle; }
   window.RecapSound = { renderSoundtrack, cues, unlock, play, stop, context, setRevealStyle, styles: Object.keys(REVEAL_STYLES),
-    MIX_KINDS, mixDb, setMix, resetMix, exportMix, setVolume, volume: () => masterVol, lastNormalize: () => lastNormalize };
+    MIX_KINDS, mixDb, setMix, resetMix, exportMix, setVolume, renderSample, playSample, volume: () => masterVol, lastNormalize: () => lastNormalize };
 })();
