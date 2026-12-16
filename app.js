@@ -416,13 +416,25 @@ function startSlotDrag(i,x,y){dragSwap.active=true;dragSwap.from=i;dragSwap.ghos
 function endSlotDrag(commit){clearTimeout(dragSwap.timer);const was=dragSwap.active,from=dragSwap.from,to=dragSwap.over;
  if(dragSwap.ghost)dragSwap.ghost.remove();dragSwap.ghost=null;document.body.classList.remove('slot-dragging');[...$('editTargets').children].forEach(b=>b.classList.remove('drop-target','drag-source'));
  dragSwap.active=false;dragSwap.from=-1;dragSwap.over=-1;dragSwap.id=null;
- if(was){dragSwap.suppress=true;setTimeout(()=>{dragSwap.suppress=false},350);if(commit&&to>=0&&to!==from){const t=slots[from];slots[from]=slots[to];slots[to]=t;draw();}}}
+ if(was){dragSwap.suppress=true;setTimeout(()=>{dragSwap.suppress=false},350);if(commit&&to>=0&&to!==from)openDropMenu(from,to,dragSwap.lx,dragSwap.ly);}}
+// v1.7: after a drop, choose 交換位置 (or 移到這格 for an empty card) / 複製到這格 / 取消. A copy duplicates picture, crop and name.
+var dropMenu=null;
+function closeDropMenu(){if(!dropMenu)return;dropMenu.el.remove();document.removeEventListener('pointerdown',dropMenu.outside,true);document.removeEventListener('keydown',dropMenu.key,true);[...$('editTargets').children].forEach(b=>b.classList.remove('drop-target','drag-source'));dropMenu=null;}
+function openDropMenu(from,to,x,y){closeDropMenu();const bs=[...$('editTargets').children];bs[from]&&bs[from].classList.add('drag-source');bs[to]&&bs[to].classList.add('drop-target');
+ const el=document.createElement('div');el.className='drop-menu';el.setAttribute('role','menu');const empty=!slotFilled(to);
+ const item=(label,fn,cls)=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');b.textContent=label;if(cls)b.className=cls;b.onclick=e=>{e.stopPropagation();closeDropMenu();fn&&fn();};el.append(b);return b;};
+ const first=item(empty?'移到這格':'交換位置',()=>{const t=slots[from];slots[from]=slots[to];slots[to]=t;draw();});
+ item('複製到這格',()=>{const a=slots[from];slots[to]={src:a.src,name:a.name,zoom:a.zoom,px:a.px,py:a.py};draw();});
+ item('取消',null,'ghost');
+ document.body.append(el);const w=el.offsetWidth,h=el.offsetHeight,vw=innerWidth,vh=innerHeight;el.style.left=Math.max(8,Math.min(vw-w-8,x-w/2))+'px';el.style.top=Math.max(8,Math.min(vh-h-8,y+14))+'px';
+ const outside=e=>{if(!el.contains(e.target)){e.stopPropagation();e.preventDefault();closeDropMenu();}},key=e=>{if(e.key==='Escape'){e.preventDefault();closeDropMenu();}};
+ dropMenu={el,outside,key};setTimeout(()=>{if(dropMenu&&dropMenu.el===el){document.addEventListener('pointerdown',outside,true);document.addEventListener('keydown',key,true);}},0);first.focus({preventScroll:true});}
 function wireSlotDrag(b,i){
  b.addEventListener('pointerdown',e=>{dragSwap.suppress=false;if(e.button!==0||!slotFilled(i))return;dragSwap.id=e.pointerId;dragSwap.touch=e.pointerType==='touch';dragSwap.sx=e.clientX;dragSwap.sy=e.clientY;dragSwap.from=i;
   if(e.pointerType==='touch'){clearTimeout(dragSwap.timer);dragSwap.timer=setTimeout(()=>{if(dragSwap.id===e.pointerId){try{b.setPointerCapture(e.pointerId)}catch(_){}startSlotDrag(i,dragSwap.sx,dragSwap.sy);}},400);}});
  b.addEventListener('pointermove',e=>{if(dragSwap.id!==e.pointerId)return;const d=Math.hypot(e.clientX-dragSwap.sx,e.clientY-dragSwap.sy);
   if(!dragSwap.active){if(e.pointerType==='touch'){if(d>10){clearTimeout(dragSwap.timer);dragSwap.id=null;}return;}if(d>6){try{b.setPointerCapture(e.pointerId)}catch(_){}startSlotDrag(i,e.clientX,e.clientY);}else return;}
-  e.preventDefault();moveGhost(e.clientX,e.clientY);markDrop(slotAt(e.clientX,e.clientY));});
+  e.preventDefault();dragSwap.lx=e.clientX;dragSwap.ly=e.clientY;moveGhost(e.clientX,e.clientY);markDrop(slotAt(e.clientX,e.clientY));});
  b.addEventListener('pointerup',e=>{if(dragSwap.id!==e.pointerId)return;if(dragSwap.active){e.preventDefault();endSlotDrag(true);}else{clearTimeout(dragSwap.timer);dragSwap.id=null;}});
  b.addEventListener('pointercancel',()=>{clearTimeout(dragSwap.timer);if(dragSwap.active)endSlotDrag(false);dragSwap.id=null;});
  b.addEventListener('touchmove',e=>{if(dragSwap.active)e.preventDefault();},{passive:false});
